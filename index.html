@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Simulateur impôt 2027 – abattement des pensions</title>
+<meta name="claude:search" content="Simulateur d’impôt sur le revenu 2027 pour les pensions : on saisit un revenu net imposable, on choisit personne seule ou couple, et la page compare l’impôt avec l’ancien plafond d’abattement de 10 % (4 532 €) et le nouveau (1 000 €). Elle affiche le surcoût annuel et mensuel. Autres noms : calculateur impôt retraités, simulation PLF 2027.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#16252e;--mute:#5a6b75;--line:#d9e0e5;--ok:#0f6b62;--bad:#b3301c;--badbg:#fbeae6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181d;--card:#18232a;--ink:#e8eef1;--mute:#93a3ad;--line:#2b3a43;--ok:#4cc5b6;--bad:#ff8a73;--badbg:#3a1f1a}}
+:root[data-theme="dark"]{--bg:#10181d;--card:#18232a;--ink:#e8eef1;--mute:#93a3ad;--line:#2b3a43;--ok:#4cc5b6;--bad:#ff8a73;--badbg:#3a1f1a}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font:600 1.5rem/1.25 Georgia,"Times New Roman",serif;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 20px;font-size:.95rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+label.t{display:block;font-weight:600;margin-bottom:6px}
+.inp{display:flex;align-items:center;gap:8px}
+input[type=number]{flex:1;min-width:0;font:600 1.4rem Georgia,serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.seg button{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok);font-weight:600}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cmp div{border:1px solid var(--line);border-radius:8px;padding:12px}
+.cmp small{color:var(--mute);display:block}
+.cmp b{font:600 1.35rem Georgia,serif}
+.gap{background:var(--badbg);border-color:transparent}
+.gap .big{font:700 2.2rem/1.1 Georgia,serif;color:var(--bad)}
+.gap p{margin:4px 0 0;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+td,th{padding:6px 0;border-bottom:1px solid var(--line);text-align:right}
+td:first-child,th:first-child{text-align:left;color:var(--mute);font-weight:400}
+.note{font-size:.82rem;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<h1>Simulateur impôt 2027 : abattement des pensions</h1>
+<p class="sub">Comparez l’impôt avec l’ancien plafond d’abattement (4 532 €) et le nouveau (1 000 €).</p>
+
+<div class="card">
+<label class="t" for="rev">Revenu net imposable annuel (pensions, avant abattement)</label>
+<div class="inp"><input id="rev" type="number" inputmode="numeric" min="0" step="500" value="30000"><span>€</span></div>
+<div class="seg" role="group" aria-label="Situation du foyer">
+<button type="button" id="b1" aria-pressed="true">Personne seule</button>
+<button type="button" id="b2" aria-pressed="false">Couple</button>
+</div>
+</div>
+
+<div class="card">
+<div class="cmp">
+<div><small>Impôt avant la loi</small><b id="o">–</b></div>
+<div><small>Impôt après la loi</small><b id="n">–</b></div>
+</div>
+</div>
+
+<div class="card gap">
+<small>À payer en plus par an</small>
+<div class="big" id="g">–</div>
+<p id="gm"></p>
+</div>
+
+<div class="card">
+<table>
+<thead><tr><th></th><th>Avant</th><th>Après</th></tr></thead>
+<tbody id="det"></tbody>
+</table>
+</div>
+
+<p class="note">Projection sur le barème 2027 (+ 2,1 %), pensions seules, moins de 65 ans, sans autre revenu ni réduction. Pour un couple, le plancher d’abattement est de 464 € par pensionné (hypothèse). Ce n’est pas un avis d’imposition.</p>
+</main>
+<script>
+var B=[[11844,0],[30200,.11],[86353,.30],[185737,.41],[1e15,.45]];
+var parts=1;
+function bareme(q){var t=0,lo=0;for(var i=0;i<B.length;i++){if(q>lo)t+=(Math.min(q,B[i][0])-lo)*B[i][1];lo=B[i][0];}return t;}
+function calc(R,n,plaf){
+  var ab=Math.min(Math.max(.1*R,464*n),plaf);ab=Math.min(ab,R);
+  var base=R-ab,brut=bareme(base/n)*n,t=brut,pl=n===1?916:1514;
+  if(t<pl/.4525)t=Math.max(0,t-(pl-.4525*t));
+  if(t<61)t=0;
+  return {ab:ab,base:base,brut:brut,imp:t};
+}
+var eur=new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR",maximumFractionDigits:0});
+var $=function(i){return document.getElementById(i)};
+function maj(){
+  var R=Math.max(0,parseFloat($("rev").value)||0);
+  var o=calc(R,parts,4532),n=calc(R,parts,1000);
+  var io=Math.round(o.imp),inn=Math.round(n.imp),d=inn-io;
+  $("o").textContent=eur.format(io);
+  $("n").textContent=eur.format(inn);
+  $("g").textContent=(d>0?"+ ":"")+eur.format(d);
+  $("gm").textContent=d>0?"Soit environ "+eur.format(Math.round(d/12))+" de plus par mois.":"Aucun surcoût pour ce revenu.";
+  var rows=[["Abattement de 10 %",o.ab,n.ab],["Revenu imposable",o.base,n.base],["Impôt avant décote",o.brut,n.brut],["Impôt dû",io,inn]];
+  $("det").innerHTML=rows.map(function(r){return "<tr><td>"+r[0]+"</td><td>"+eur.format(Math.round(r[1]))+"</td><td>"+eur.format(Math.round(r[2]))+"</td></tr>"}).join("");
+}
+function choisir(p){parts=p;$("b1").setAttribute("aria-pressed",p===1);$("b2").setAttribute("aria-pressed",p===2);maj();}
+$("rev").addEventListener("input",maj);
+$("b1").onclick=function(){choisir(1)};
+$("b2").onclick=function(){choisir(2)};
+maj();
+</script>
+</body>
+</html>
